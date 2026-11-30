@@ -52,17 +52,10 @@ for f in es-app.sh guard.sh online-update.sh thumbs.sh; do
   [ -f "$SRC/$f" ] && put "$SRC/$f" "/opt/lusmos/$f" 755
 done
 
-# ---------------------------------------------------------------- volume na tela dentro dos jogos
-# o RetroArch mostra a mensagem que o lusmOS manda (interface de comandos na porta 55355)
+# ---------------------------------------------------------------- servico do volume
+# (o aviso de volume dentro dos jogos saiu: os comandos do RetroArch voltam a ficar desligados)
 for cfg in /home/ark/.config/retroarch/retroarch.cfg /home/ark/.config/retroarch32/retroarch.cfg; do
-  [ -f "$cfg" ] || continue
-  if grep -q '^network_cmd_enable' "$cfg"; then
-    sed -i 's/^network_cmd_enable.*/network_cmd_enable = "true"/' "$cfg"
-  else
-    echo 'network_cmd_enable = "true"' >> "$cfg"
-  fi
-  grep -q '^network_cmd_port' "$cfg" || echo 'network_cmd_port = "55355"' >> "$cfg"
-  echo "comandos do RetroArch ativados em $cfg"
+  [ -f "$cfg" ] && sed -i 's/^network_cmd_enable.*/network_cmd_enable = "false"/' "$cfg"
 done
 if [ -f "$SRC/osd.sh" ]; then
   put "$SRC/osd.sh" /opt/lusmos/osd.sh 755
@@ -70,7 +63,7 @@ if [ -f "$SRC/osd.sh" ]; then
   systemctl daemon-reload 2>/dev/null
   systemctl enable lusmos-osd.service 2>/dev/null
   systemctl restart lusmos-osd.service 2>/dev/null &
-  echo "volume na tela dentro dos jogos ativado"
+  echo "servico do volume ativado"
 fi
 
 # ---------------------------------------------------------------- guarda do lusmOS

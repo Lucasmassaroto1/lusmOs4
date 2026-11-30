@@ -1196,23 +1196,42 @@ function M.brightnessPct()
   return p
 end
 
--- volume em escala "mapeada" (-M): segue o ouvido, e nao o valor bruto do chip.
--- Na escala bruta, metade da barra ja e quase mudo e o fim dela estoura de alto.
+-- Volume: a escala "mapeada" do ALSA (-M) nao funciona neste chip (lia sempre 0%).
+-- Usamos o valor normal do chip com uma curva propria: o comeco da escala do chip
+-- e praticamente mudo, entao 1% do lusmOS ja comeca onde o som e audivel.
+--   lusmOS 0% = mudo; 1..100% = chip 25..100%
 M.VOL_FILE = M.CONF_DIR .. "/volume"
+local VOL_BASE = 25
+local function volToChip(p)
+  if p <= 0 then return 0 end
+  return math.floor(VOL_BASE + (100 - VOL_BASE) * p / 100 + 0.5)
+end
+local function chipToVol(r)
+  if r <= 0 then return 0 end
+  return math.max(1, math.min(100, math.floor((r - VOL_BASE) * 100 / (100 - VOL_BASE) + 0.5)))
+end
 function M.getVolume()
-  local l = M.popen_lines("amixer -M sget Playback | awk -F'[][]' '/Left:/ { print $2; exit }'")
-  return tonumber((l[1] or ""):match("(%d+)"))
+  local l = M.popen_lines("amixer sget Playback | awk -F'[][]' '/%]/ { print $2; exit }'")
+  local r = tonumber((l[1] or ""):match("(%d+)"))
+  if not r then return nil end
+  -- o chip so guarda numeros inteiros: se ninguem mexeu, devolve o valor que o lusmOS colocou
+  if M.volPct and M.volChip == r then return M.volPct end
+  return chipToVol(r)
 end
 function M.setVolume(pct)
   pct = math.max(0, math.min(100, math.floor(pct + 0.5)))
-  M.volPct = pct
-  os.execute("amixer -q -M sset Playback " .. math.floor(pct) .. "% >/dev/null 2>&1")
+  M.volPct, M.volChip = pct, volToChip(pct)
+  os.execute("amixer -q sset Playback " .. M.volChip .. "% >/dev/null 2>&1")
 end
 -- ultimo volume salvo (tambem quando mudado dentro de um jogo, pelo servico do volume)
+-- 0 salvo pela versao com defeito e ignorado (o console ligava mudo)
 function M.savedVolume()
-  return tonumber((readfile(M.VOL_FILE) or ""):match("(%d+)"))
+  local v = tonumber((readfile(M.VOL_FILE) or ""):match("(%d+)"))
+  if v and v > 0 then return v end
+  return nil
 end
 function M.saveVolume(pct)
+  if not pct or pct <= 0 then return end
   writefile(M.VOL_FILE, tostring(math.floor(pct)) .. "\n")
 end
 

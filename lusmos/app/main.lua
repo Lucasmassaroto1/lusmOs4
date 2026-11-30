@@ -11,7 +11,7 @@ local U = require("ui")
 local lg = love.graphics
 
 local VERSION = "4"              -- versao mostrada na tela
-local BUILD = "4-2026.11.23e"    -- numero interno (so aparece no registro de erros)
+local BUILD = "4-2026.11.30a"    -- numero interno (so aparece no registro de erros)
 local NEXT_FILE = os.getenv("LUSMOS_NEXT") or "/tmp/lusmos_next"
 local STATE_FILE = "/tmp/lusmos_state.lua"
 local CACHE_FILE = "/tmp/lusmos_counts.lua"
@@ -284,7 +284,8 @@ local function restoreHW()
   if f then f:write("1"); f:close() end
   if data.config.brightness then data.setBrightness(data.config.brightness) end
   local vol = data.savedVolume() or data.config.volume
-  if vol then data.setVolume(vol) end
+  if not vol or vol <= 0 then vol = 50 end
+  data.setVolume(vol)
 end
 
 local function changeVolume(d)
