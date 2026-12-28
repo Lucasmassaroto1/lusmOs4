@@ -129,6 +129,18 @@ if systemctl list-unit-files 2>/dev/null | grep -q '^play-video.service'; then
 fi
 [ -f "$SRC/bootfiles/logo.bmp" ] && cp -f "$SRC/bootfiles/logo.bmp" /boot/logo.bmp
 
+# ---------------------------------------------------------------- registro do sistema guardado
+# o registro do sistema passa a sobreviver ao desligamento forcado; no boot seguinte a guarda
+# copia o final dele para a EASYROMS (lusmos-boot-anterior.txt)
+mkdir -p /var/log/journal
+J=/etc/systemd/journald.conf
+if [ -f "$J" ]; then
+  sed -i 's/^#\?Storage=.*/Storage=persistent/; s/^#\?SystemMaxUse=.*/SystemMaxUse=16M/' "$J"
+  grep -q '^Storage=' "$J" || echo 'Storage=persistent' >> "$J"
+  grep -q '^SystemMaxUse=' "$J" || echo 'SystemMaxUse=16M' >> "$J"
+  systemctl restart systemd-journald 2>/dev/null
+fi
+
 mkdir -p /home/ark/.config/lusmos
 rm -f /home/ark/.config/lusmos/use_es
 chown -R 1002:1002 /home/ark/.config/lusmos

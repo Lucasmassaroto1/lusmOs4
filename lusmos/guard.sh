@@ -49,5 +49,9 @@ done
 # 6. a interface do lusmOS existe
 [ -f /opt/lusmos/app/main.lua ] || { cp -rf "$P/app/." /opt/lusmos/app/ && fixed="$fixed interface"; }
 if [ -n "$fixed" ]; then log "restaurado:$fixed"; fi
+# final do registro do sistema do boot anterior (para descobrir travamentos)
+if command -v journalctl >/dev/null; then
+  journalctl -b -1 -n 400 --no-pager > /roms/lusmos-boot-anterior.txt 2>/dev/null || true
+fi
 sync
 exit 0
